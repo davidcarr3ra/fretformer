@@ -4,7 +4,7 @@
 
 Instead of generating audio and relying on lossy audio-to-tab transcription, FretFormer models guitar tablature natively—predicting exact strings, frets, rhythms, tuplets, bends, vibrato, slides, hammer-ons/pull-offs, and sweep arpeggios aligned bar-for-bar to the backing score.
 
-> **Live Interactive Browser Demos:** [**Play all 3 generated solos with scrolling guitar tablature & track mixer →**](https://davidcarr3ra.github.io/fretformer/) (powered by alphaTab; no Guitar Pro install needed).
+> **Live Interactive Browser Demos:** [**Play all 3 generated solos with scrolling guitar tablature & track mixer →**](https://davidcarr3ra.com/fretformer/) (powered by alphaTab; no Guitar Pro install needed).
 
 ---
 
