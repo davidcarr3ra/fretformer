@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FretFormer — Interactive Guitar Solo Demos</title>
+  <script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@latest/dist/alphaTab.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-2: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 28px;
+      background: var(--panel);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-top: 2px; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 14px 28px;
+      background: #11161d;
+      border-bottom: 1px solid var(--border);
+    }
+    button, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    button:hover, select:hover { border-color: var(--accent); }
+    button.primary {
+      background: #1f6feb;
+      border-color: #388bfd;
+      font-weight: 600;
+    }
+    button.active {
+      border-color: var(--accent-2);
+      color: var(--accent-2);
+    }
+    .tracks {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 28px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+    }
+    .tracks span { color: var(--muted); font-size: 0.85rem; margin-right: 4px; }
+    .badge {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .stage-wrap {
+      padding: 20px 28px 60px;
+      background: #ffffff;
+      color: #111;
+      min-height: 70vh;
+    }
+    .at-cursor-bar { background: rgba(88, 166, 255, 0.18); }
+    .at-cursor-beat { background: rgba(31, 111, 235, 0.75); width: 3px; }
+    .at-highlight * { fill: #1f6feb; stroke: #1f6feb; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>FretFormer — Interactive Guitar Solo Demos</h1>
+      <div class="sub">29.3M bar-conditioned notation Transformer generating playable guitar leads over original backing tracks</div>
+    </div>
+    <div style="display:flex; gap:14px; align-items:center;">
+      <a id="downloadLink" href="./demos/original-dm-gallop.gp5" download>Download .gp5</a>
+      <a href="https://github.com/davidcarr3ra/fretformer" target="_blank">Repository</a>
+    </div>
+  </header>
+
+  <div class="controls">
+    <select id="demoSelect">
+      <option value="original-dm-gallop">1. D Minor Metal Gallop — 136 BPM (Drop D)</option>
+      <option value="original-fmaj-ballad">2. F Major Melodic Ballad — 76 BPM (Drop D)</option>
+      <option value="original-em-rock">3. E Minor Driving Rock — 118 BPM (E Standard)</option>
+    </select>
+    <button id="playBtn" class="primary" disabled>Loading SoundFont...</button>
+    <button id="stopBtn">Stop</button>
+    <button id="loopBtn">Loop: Off</button>
+    <label style="font-size:0.85rem; color:var(--muted);">
+      Speed:
+      <select id="speedSelect">
+        <option value="0.75">75%</option>
+        <option value="1.0" selected>100%</option>
+        <option value="1.15">115%</option>
+      </select>
+    </label>
+    <div class="meta-row" id="metaRow"></div>
+  </div>
+
+  <div class="tracks" id="trackBar">
+    <span>Tracks (click to solo/toggle):</span>
+  </div>
+
+  <div class="stage-wrap">
+    <div id="alphaTab"></div>
+  </div>
+
+  <script>
+    const el = document.getElementById("alphaTab");
+    const playBtn = document.getElementById("playBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const loopBtn = document.getElementById("loopBtn");
+    const demoSelect = document.getElementById("demoSelect");
+    const speedSelect = document.getElementById("speedSelect");
+    const trackBar = document.getElementById("trackBar");
+    const metaRow = document.getElementById("metaRow");
+    const downloadLink = document.getElementById("downloadLink");
+
+    let demoMeta = {};
+    fetch("./demos/demos.json").then(r => r.json()).then(d => { demoMeta = d; updateMeta(demoSelect.value); }).catch(() => {});
+
+    const api = new alphaTab.AlphaTabApi(el, {
+      file: "./demos/original-dm-gallop.gp5",
+      player: {
+        enablePlayer: true,
+        soundFont: "https://cdn.jsdelivr.net/npm/@coderline/alphatab@latest/dist/soundfont/sonivox.sf2",
+        scrollElement: window,
+      },
+      display: {
+        layoutMode: alphaTab.LayoutMode.Page,
+        staveProfile: alphaTab.StaveProfile.Tab,
+      },
+    });
+
+    function updateMeta(name) {
+      const info = demoMeta[name];
+      if (!info) { metaRow.innerHTML = ""; return; }
+      const m = info.metrics;
+      metaRow.innerHTML = `
+        <span class="badge">${info.tempo} BPM · ${info.bars} bars</span>
+        <span class="badge">${m.total_notes} notes · ${m.bends} bends · frets ${m.fret_min}–${m.fret_max}</span>
+        <span class="badge">In-key: ${(m.in_song_backing_pc_rate * 100).toFixed(0)}%</span>
+      `;
+    }
+
+    api.playerReady.on(() => {
+      playBtn.disabled = false;
+      playBtn.textContent = "Play";
+    });
+
+    api.playerStateChanged.on((e) => {
+      playBtn.textContent = e.state === 1 ? "Pause" : "Play";
+    });
+
+    api.scoreLoaded.on((score) => {
+      trackBar.innerHTML = "<span>Tracks (click to mute/unmute):</span>";
+      const leadOnlyBtn = document.createElement("button");
+      leadOnlyBtn.textContent = "View: Lead Tab Only";
+      let showAll = false;
+      api.renderTracks([score.tracks[0]]);
+      leadOnlyBtn.onclick = () => {
+        showAll = !showAll;
+        leadOnlyBtn.textContent = showAll ? "View: All Tracks" : "View: Lead Tab Only";
+        api.renderTracks(showAll ? score.tracks : [score.tracks[0]]);
+      };
+      trackBar.appendChild(leadOnlyBtn);
+
+      score.tracks.forEach((tr) => {
+        const btn = document.createElement("button");
+        btn.textContent = tr.name || `Track ${tr.index + 1}`;
+        btn.classList.add("active");
+        let muted = false;
+        btn.onclick = () => {
+          muted = !muted;
+          api.changeTrackMute([tr], muted);
+          btn.classList.toggle("active", !muted);
+          btn.style.opacity = muted ? "0.45" : "1.0";
+        };
+        trackBar.appendChild(btn);
+      });
+    });
+
+    playBtn.onclick = () => api.playPause();
+    stopBtn.onclick = () => api.stop();
+    let looping = false;
+    loopBtn.onclick = () => {
+      looping = !looping;
+      api.isLooping = looping;
+      loopBtn.textContent = `Loop: ${looping ? "On" : "Off"}`;
+      loopBtn.classList.toggle("active", looping);
+    };
+    speedSelect.onchange = () => { api.playbackSpeed = parseFloat(speedSelect.value); };
+    demoSelect.onchange = () => {
+      const name = demoSelect.value;
+      const url = `./demos/${name}.gp5`;
+      downloadLink.href = url;
+      api.stop();
+      api.load(url);
+      updateMeta(name);
+    };
+  </script>
+</body>
+</html>
