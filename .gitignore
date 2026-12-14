@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
+
+# Datasets, copyrighted tabs, shards, checkpoints, logs
+data/
+checkpoints/
+runs/
+outputs/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.log
+*.jsonl
+*.tgz
+*.tar.gz
+*.zip
+
+# Keep only original royalty-free demo GP5s under demos/ and docs/demos/
+*.gp3
+*.gp4
+*.gp5
+*.gpx
+!demos/*.gp5
+!docs/demos/*.gp5

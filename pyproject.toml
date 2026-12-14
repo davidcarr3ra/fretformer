@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fretformer"
+version = "0.2.0"
+description = "Bar-conditioned notation-only Transformer for playable guitar solo generation over rhythm guitar and bass"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "David Carrera", email = "dcarr3ra@gmail.com"}]
+requires-python = ">=3.10"
+dependencies = [
+    "PyGuitarPro>=0.9",
+    "torch>=2.2",
+]
+
+[project.optional-dependencies]
+modal = ["modal>=0.70"]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["fretformer*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
